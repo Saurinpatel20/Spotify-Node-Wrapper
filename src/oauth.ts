@@ -17,7 +17,7 @@ export interface OAuthOptions {
   afterLogin?: string;
   afterLogout?: string;
   cookieName?: string;
-  client?: Omit<SpotifyClientOptions, 'auth' | 'token' | 'tokenStore' | 'refreshToken' | 'clientId' | 'clientSecret'>;
+  client?: Omit<SpotifyClientOptions, 'auth' | 'token' | 'tokenStore' | 'refreshToken' | 'refreshMarginMs' | 'onToken' | 'requireUser' | 'clientId' | 'clientSecret'>;
   fetch?: FetchLike;
   onLogin?: (token: Token, request: Request) => void | Response | Promise<void | Response>;
   onError?: (error: SpotifyError, request: Request) => Response | Promise<Response>;
@@ -65,7 +65,7 @@ export function createOAuth(options: OAuthOptions = {}) {
   const name = options.cookieName ?? 'spotify_session';
   const flowName = `${name}_flow`;
   const maxAge = options.sessionMaxAge ?? 30 * 86400;
-  const auth = { clientId, clientSecret, redirectUri, fetch: options.fetch ?? options.client?.fetch };
+  const auth = { clientId, clientSecret, redirectUri, fetch: options.fetch ?? options.client?.fetch, tokenUrl: options.client?.tokenUrl, timeoutMs: options.client?.timeoutMs };
   const store = options.store;
   const managers = new Map<string, TokenManager>();
 
@@ -101,7 +101,7 @@ export function createOAuth(options: OAuthOptions = {}) {
 
   function safeReturn(to: string | null): string {
     const fallback = options.afterLogin ?? '/';
-    if (!to || !to.startsWith('/')) return fallback;
+    if (!to?.startsWith('/') || !URL.canParse(to, callbackUrl)) return fallback;
     const u = new URL(to, callbackUrl);
     // Dot segments can normalize into a protocol-relative path such as //evil.example.
     return u.origin === callbackUrl.origin && !u.pathname.startsWith('//') ? u.pathname + u.search + u.hash : fallback;
@@ -210,7 +210,7 @@ export function createOAuth(options: OAuthOptions = {}) {
     try {
       const headers = new Headers();
       for (const h of ['cookie', 'origin']) { const v = req.headers[h]; if (typeof v === 'string') headers.set(h, v); }
-        const out = await handle(new Request(callbackUrl.origin + (req.originalUrl ?? req.url ?? '/'), { method: req.method, headers }));
+      const out = await handle(new Request(callbackUrl.origin + (req.originalUrl ?? req.url ?? '/'), { method: req.method, headers }));
       if (out.status === 404 && next) return next();
       res.statusCode = out.status;
       out.headers.forEach((v, k) => { if (k !== 'set-cookie') res.setHeader(k, v); });

@@ -91,6 +91,7 @@ export async function loginWithBrowser(options: LocalLoginOptions = {}): Promise
       });
       timer = setTimeout(() => reject(new SpotifyError('Timed out waiting for Spotify sign-in', { code: 'timeout' })), options.loginTimeoutMs ?? 300000);
       onAbort = () => reject(options.signal!.reason);
+      if (options.signal?.aborted) return onAbort();
       options.signal?.addEventListener('abort', onAbort, { once: true });
       if (options.onUrl) options.onUrl(pending.url);
       else { console.error(`Open this URL to sign in:\n${pending.url}`); openBrowser(pending.url); }

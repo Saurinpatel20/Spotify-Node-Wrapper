@@ -126,7 +126,7 @@
     "check": "node scripts/generate.mjs --check && npm run typecheck",
     "test": "node --test \"test/*.test.mjs\" \"test/legacy/*.test.js\"",
     "bench": "node bench/run.mjs",
-    "prepublishOnly": "npm run check && npm run build && npm test"
+    "prepublishOnly": "npm run build && npm run check && npm test"
   },
   "repository": {
     "type": "git",

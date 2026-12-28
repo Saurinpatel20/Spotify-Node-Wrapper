@@ -49,13 +49,13 @@ export function createMcpServer(client: SpotifyClient, { compact = false, ...opt
   const byName = new Map(tools.map((t) => [t.name, t]));
   const inflight = new Map<Id, AbortController>();
 
-  async function handle(msg: JsonRpcMessage): Promise<JsonRpcResponse | null> {
+  async function dispatch(msg: JsonRpcMessage, calls: Map<Id, AbortController>): Promise<JsonRpcResponse | null> {
     if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
       return msg && typeof msg === 'object' && ('result' in msg || 'error' in msg) ? null : rpcError(null, -32600, 'Invalid request');
     }
     const params = msg.params ?? {};
     if (msg.id === undefined) {
-      if (msg.method === 'notifications/cancelled') inflight.get(params.requestId)?.abort();
+      if (msg.method === 'notifications/cancelled') calls.get(params.requestId)?.abort();
       return null;
     }
     const id = msg.id;
@@ -81,7 +81,7 @@ export function createMcpServer(client: SpotifyClient, { compact = false, ...opt
         const tool = byName.get(params.name);
         if (!tool) return rpcError(id, -32602, `Unknown tool: ${params.name}`);
         const controller = new AbortController();
-        inflight.set(id, controller);
+        calls.set(id, controller);
         try {
           const result = await tool.execute(params.arguments ?? {}, controller.signal);
           return ok({ content: [{ type: 'text', text: JSON.stringify(result) }] });
@@ -89,7 +89,7 @@ export function createMcpServer(client: SpotifyClient, { compact = false, ...opt
           if (controller.signal.aborted) return null;
           return ok({ content: [{ type: 'text', text: JSON.stringify(describeError(e)) }], isError: true });
         } finally {
-          inflight.delete(id);
+          calls.delete(id);
         }
       }
       default:
@@ -97,11 +97,16 @@ export function createMcpServer(client: SpotifyClient, { compact = false, ...opt
     }
   }
 
+  const handle = (msg: JsonRpcMessage) => dispatch(msg, inflight);
+
   async function fetchHandler(request: Request): Promise<Response> {
     if (request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } });
+    // Browsers send other content types cross-origin without a preflight, which would let any site call a local server.
+    if (request.headers.get('content-type')?.split(';')[0]!.trim().toLowerCase() !== 'application/json') return new Response(null, { status: 415 });
     let msg: JsonRpcMessage;
     try { msg = await request.json(); } catch { return Response.json(rpcError(null, -32700, 'Parse error'), { status: 400 }); }
-    const res = await handle(msg);
+    // Separate HTTP clients can reuse the same request IDs.
+    const res = await dispatch(msg, new Map());
     return res ? Response.json(res) : new Response(null, { status: 202 });
   }
 

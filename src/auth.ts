@@ -156,7 +156,9 @@ export interface TokenManagerOptions extends AuthOptions {
 export class TokenManager implements TokenSource {
   private current: Token | undefined;
   private pending: Promise<Token> | undefined;
+  private readonly configured: string | undefined;
   private refresh: string | undefined;
+  private saved = false;
   private revoked = false;
   private unsaved = false;
   private readonly margin: number;
@@ -164,7 +166,9 @@ export class TokenManager implements TokenSource {
 
   constructor(private readonly options: TokenManagerOptions = {}) {
     this.current = options.token;
-    this.refresh = options.token?.refresh_token ?? options.refreshToken ?? env('SPOTIFY_REFRESH_TOKEN');
+    // The environment's token may belong to a different user than an explicit token or store.
+    const fallback = options.token || options.store ? undefined : env('SPOTIFY_REFRESH_TOKEN');
+    this.configured = this.refresh = options.token?.refresh_token ?? options.refreshToken ?? fallback;
     this.margin = options.refreshMarginMs ?? 60000;
     this.userSession = !!(options.token || options.requireUser);
   }
@@ -201,6 +205,9 @@ export class TokenManager implements TokenSource {
     }
     if (store) {
       const stored = await store.get();
+      // An emptied store means the user signed out, so their refresh token must not be used or saved again.
+      if (!stored && this.saved) { this.current = undefined; this.refresh = this.configured; }
+      this.saved = !!stored;
       if (stored && stored.access_token !== this.current?.access_token) {
         this.revoked = false;
         if (stored.refresh_token) { this.refresh = stored.refresh_token; this.userSession = true; }
@@ -238,7 +245,7 @@ export class TokenManager implements TokenSource {
   }
 
   private async persist(token: Token) {
-    await this.options.store?.set(token);
+    if (this.options.store) { await this.options.store.set(token); this.saved = true; }
     await this.options.onToken?.(token);
     this.unsaved = false;
   }

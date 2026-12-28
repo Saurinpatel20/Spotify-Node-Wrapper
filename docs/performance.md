@@ -4,7 +4,7 @@
 
 - **Batching.** `getMany` removes duplicates and sends full batches in parallel.
 - **Automatic batching.** Single lookups started in the same tick, for example inside `Promise.all(ids.map(...))`, become one batch request. This applies to albums, artists, tracks, episodes, audiobooks and chapters. Shows are excluded because the batch endpoint omits their episodes. Calls with their own `signal`, `timeoutMs` or `cache` are sent alone.
-- **Deduplication.** Identical GET requests in flight share one response. Each caller gets its own object, and one caller aborting does not cancel the others.
+- **Deduplication.** Identical GET requests in flight with the same `timeoutMs` share one response. Each caller gets its own object, and one caller aborting does not cancel the others.
 - **Parallel pagination.** `.all()` reads the total from the first page and fetches the rest concurrently.
 - **Concurrency limit.** At most `concurrency` requests run at once, which avoids bursts that trigger rate limits.
 

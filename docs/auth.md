@@ -8,13 +8,13 @@
 | A browser-only app | [`createAuthorizationRequest`](#browser-only-apps) |
 | You already manage tokens | `new SpotifyClient({ auth })` |
 
-Environment defaults: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`, `SPOTIFY_REFRESH_TOKEN`.
+Environment defaults: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`, `SPOTIFY_REFRESH_TOKEN`. `SPOTIFY_REFRESH_TOKEN` is ignored when you pass `token` or `tokenStore`, so one user's client never acts as another.
 
 Never ship a client secret to a browser or mobile app.
 
 ## Keeping tokens fresh
 
-`SpotifyClient` refreshes tokens 60 seconds before they expire (`refreshMarginMs`) and once more if Spotify answers 401. Concurrent calls share one refresh. Pass a `tokenStore` or an `onToken` callback to persist new tokens. Both are awaited before the token is used.
+`SpotifyClient` refreshes tokens 60 seconds before they expire (`refreshMarginMs`) and once more if Spotify answers 401. Concurrent calls share one refresh. Pass a `tokenStore` or an `onToken` callback to persist new tokens. Both are awaited before the token is used. Deleting the stored token signs the user out: running clients stop refreshing it, unless they were created with their own `token` or `refreshToken`.
 
 ```ts
 const spotify = new SpotifyClient({

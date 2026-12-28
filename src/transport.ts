@@ -155,7 +155,8 @@ export class Transport {
     if (req.method !== 'GET') {
       try { return await this.execute(req, signal); } finally {
         this.flights.clear();
-        await this.cache?.invalidate('user');
+        // The write already happened, so a failing cache must not report it as failed.
+        await this.cache?.invalidate('user').catch(() => {});
       }
     }
 
@@ -174,17 +175,17 @@ export class Transport {
       return text;
     };
     if (this.options.dedupe === false) return key ? load(signal) : this.execute(req, signal);
-    return this.share(req.url, key ? load : (s) => this.execute(req, s), signal);
+    return this.share(`${req.call?.timeoutMs ?? ''}|${req.url}`, key ? load : (s) => this.execute(req, s), signal);
   }
 
-  private share(url: string, load: (s: AbortSignal) => Promise<string>, signal?: AbortSignal): Promise<string> {
-    let flight = this.flights.get(url);
+  private share(key: string, load: (s: AbortSignal) => Promise<string>, signal?: AbortSignal): Promise<string> {
+    let flight = this.flights.get(key);
     if (!flight) {
       const controller = new AbortController();
       const created: Flight = { controller, waiters: 0, promise: load(controller.signal) };
-      const done = () => { if (this.flights.get(url) === created) this.flights.delete(url); };
+      const done = () => { if (this.flights.get(key) === created) this.flights.delete(key); };
       created.promise.then(done, done);
-      this.flights.set(url, created);
+      this.flights.set(key, created);
       flight = created;
     }
     const f = flight;
@@ -192,7 +193,7 @@ export class Transport {
     if (!signal) return f.promise;
     return abortable(f.promise, signal).catch((e) => {
       if (signal.aborted && --f.waiters === 0) {
-        if (this.flights.get(url) === f) this.flights.delete(url);
+        if (this.flights.get(key) === f) this.flights.delete(key);
         f.controller.abort();
       }
       throw e;

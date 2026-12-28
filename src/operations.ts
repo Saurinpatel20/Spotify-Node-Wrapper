@@ -196,7 +196,7 @@ export class Executor {
       const replaced = await this.single(op, { ...params, uris: head }, call, undefined);
       return tail.length ? this.chunked(operations['playlists.addItems']!, { ...params, uris: tail.flat() }, call) : replaced;
     }
-    if (op.name === 'playlists.addItems' && !values.length) throw invalid(`${op.name}: provide at least one item`);
+    if (!op.empty && !values.length) throw invalid(`${op.name}: provide at least one item`);
     let last: unknown;
     let offset = 0;
     for (const part of split(values)) {

@@ -183,6 +183,11 @@ test('timeouts and cancellation', async () => {
   await assert.rejects(a, { name: 'AbortError' });
   assert.equal((await b).id, 'me');
   assert.equal(calls.length, 1);
+
+  const impatient = client.me.profile({ timeoutMs: 5 });
+  const patient = client.me.profile();
+  await assert.rejects(impatient, { code: 'timeout' });
+  assert.equal((await patient).id, 'me');
 });
 
 test('cache isolates callers and is invalidated by writes', async () => {
@@ -209,6 +214,12 @@ test('external caches require and honor a namespace', async () => {
   const b = stub(() => ({ id: 'b' }), { cache: { store, namespace: 'b' } });
   await a.client.me.profile();
   assert.equal((await b.client.me.profile()).id, 'b');
+});
+
+test('a failing cache does not fail a completed write', async () => {
+  const down = () => { throw new Error('redis down'); };
+  const { client } = stub(() => ({ snapshot_id: 's' }), { cache: { store: { get: down, set: down, delete: down }, namespace: 'a' } });
+  assert.deepEqual(await client.playlists.addItems('p', ['a']), { snapshot_id: 's' });
 });
 
 function authServer(overrides = {}) {
@@ -258,6 +269,27 @@ test('adopts a refresh token rotated by another process', async () => {
     return Response.json({ error: 'invalid_grant' }, { status: 400 });
   } });
   assert.equal(await new TokenManager({ clientId: 'c', fetch, store }).getAccessToken(), 'other');
+});
+
+test('an empty per-user store never falls back to the environment refresh token', async (t) => {
+  process.env.SPOTIFY_REFRESH_TOKEN = 'owner';
+  t.after(() => { delete process.env.SPOTIFY_REFRESH_TOKEN; });
+  const { fetch, grants } = authServer();
+  await assert.rejects(new TokenManager({ clientId: 'c', fetch, store: tokenStore(memoryStore()), requireUser: true }).getToken(), { code: 'reauth_required' });
+  assert.equal(grants.length, 0);
+});
+
+test('deleting the stored token signs out a running client', async () => {
+  const { fetch, grants } = authServer();
+  const store = tokenStore(memoryStore());
+  await store.set({ access_token: 'old', refresh_token: 'r', expires_at: 0 });
+  const m = new TokenManager({ clientId: 'c', fetch, store });
+  await m.getToken();
+  await store.delete();
+  m.invalidate();
+  await assert.rejects(m.getToken(), { code: 'reauth_required' });
+  assert.equal(await store.get(), null);
+  assert.equal(grants.length, 1);
 });
 
 test('a failed token save is retried without minting again', async () => {

@@ -75,4 +75,4 @@ await serveStdio(server);
 // or, behind your own authentication: server.fetch(request)
 ```
 
-The built-in server speaks the 2025 MCP protocol over stdio and stateless Streamable HTTP. It has no authentication of its own, so never expose `server.fetch` publicly.
+The built-in server speaks the 2025 MCP protocol over stdio and stateless Streamable HTTP. HTTP requests must be sent as `application/json`. It has no authentication of its own, so never expose `server.fetch` publicly.

@@ -56,7 +56,7 @@ for (const mode of ['cookie', 'store']) {
 
 test('OAuth rejects open redirects and forged callbacks', async () => {
   const auth = createOAuth({ ...base, fetch: createMockSpotify().fetch });
-  for (const to of ['//evil.example', '/\\evil.example', '/..//evil.example', 'https://evil.example']) {
+  for (const to of ['//[', '//evil.example', '/\\evil.example', '/..//evil.example', 'https://evil.example']) {
     assert.equal((await signIn(auth, to)).headers.get('location'), '/', to);
   }
   assert.equal((await auth.callback(new Request(`${base.redirectUri}?code=a&state=b`))).status, 400);
@@ -116,12 +116,13 @@ test('agent tools are read-only by default and validate input', async () => {
 test('MCP server serves tool calls over HTTP', async () => {
   const mock = createMockSpotify({ handlers: { 'library.tracks': [{}, {}] } });
   const server = createMcpServer(mock.client, { compact: true });
-  const rpc = async (method, params) => (await server.fetch(new Request('http://x', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }))).json();
+  const rpc = async (method, params) => (await server.fetch(new Request('http://x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }))).json();
   const ok = await rpc('tools/call', { name: 'spotify_call', arguments: { operation: 'library.tracks', params: { max_items: 5 } } });
   assert.equal(JSON.parse(ok.result.content[0].text).length, 2);
   const denied = await rpc('tools/call', { name: 'spotify_call', arguments: { operation: 'player.pause' } });
   assert.equal(denied.result.isError, true);
   assert.equal((await rpc('server/discover')).error.code, -32601);
+  assert.equal((await server.fetch(new Request('http://x', { method: 'POST', body: '{}' }))).status, 415);
 });
 
 test('the official MCP client connects to the stdio server', async () => {
