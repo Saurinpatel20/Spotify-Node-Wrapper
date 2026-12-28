@@ -1,4 +1,4 @@
-import fetch from './http.js';
+import fetch, { parseBody } from './http.js';
 
 const baseURI = "https://api.spotify.com/v1/";
 
@@ -19,7 +19,7 @@ const getPlaybackState = async (accessToken) => {
     };
     
     const response = await fetch(`${baseURI}me/player`, options);
-    return response.json();
+    return parseBody(response);
 }
 
 /**
@@ -44,12 +44,14 @@ const transferPlayback = async (accessToken, deviceID) => {
     
     const response = await fetch(`${baseURI}me/player`, options);
     
-    if (response.status === 204) {
+    if (response.ok) {
         return {
             status: 204,
             message: "Playback transferred successfully.",
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**
@@ -89,7 +91,7 @@ const getCurrentlyPlayingTrack = async (accessToken) => {
     };
     
     const response = await fetch(`${baseURI}me/player/currently-playing`, options);
-    return response.json();
+    return parseBody(response);
 }
 
 /**
@@ -121,12 +123,14 @@ const startPlayback = async (accessToken, deviceID, playOptions) => {
     
     const response = await fetch(`${baseURI}me/player/play?device_id=${deviceID}`, options);
     
-    if (response.status === 204) {
+    if (response.ok) {
         return {
             status: 204,
             message: "Playback started/resumed successfully.",
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**
@@ -147,12 +151,14 @@ const pausePlayback = async (accessToken, deviceID) => {
     
     const response = await fetch(`${baseURI}me/player/pause?device_id=${deviceID}`, options);
     
-    if (response.status === 204) {
+    if (response.ok) {
         return {
             status: 204,
             message: "Playback paused successfully.",
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**
@@ -173,12 +179,14 @@ const skipToNextTrack = async (accessToken, deviceID) => {
     
     const response = await fetch(`${baseURI}me/player/next?device_id=${deviceID}`, options);
     
-    if (response.status === 204) {
+    if (response.ok) {
         return {
             status: 204,
             message: "Skipped to the next track successfully.",
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**
@@ -199,12 +207,14 @@ const skipToPreviousTrack = async (accessToken, deviceID) => {
     
     const response = await fetch(`${baseURI}me/player/previous?device_id=${deviceID}`, options);
     
-    if (response.status === 204) {
+    if (response.ok) {
         return {
             status: 204,
             message: "Skipped to the previous track successfully.",
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**
@@ -226,12 +236,14 @@ const seekToPosition = async (accessToken, deviceID, positionMs) => {
     
     const response = await fetch(`${baseURI}me/player/seek?device_id=${deviceID}&position_ms=${positionMs}`, options);
     
-    if (response.status === 204) {
+    if (response.ok) {
         return {
             status: 204,
             message: "Seeked to the specified position successfully.",
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**
@@ -257,12 +269,14 @@ const setRepeatMode = async (accessToken, state, deviceID) => {
     
     const response = await fetch(`${baseURI}me/player/repeat?device_id=${deviceID}&state=${state}`, options);
     
-    if (response.status === 204) {
+    if (response.ok) {
         return {
             status: 204,
             message: `Repeat mode set to '${state}' successfully.`,
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**
@@ -288,12 +302,14 @@ const setPlaybackVolume = async (accessToken, volumePercent, deviceID) => {
     
     const response = await fetch(`${baseURI}me/player/volume?volume_percent=${volumePercent}&device_id=${deviceID}`, options);
     
-    if (response.status === 204) {
+    if (response.ok) {
         return {
             status: 204,
             message: `Playback volume set to ${volumePercent}% successfully.`,
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**
@@ -319,12 +335,14 @@ const togglePlaybackShuffle = async (accessToken, state, deviceID) => {
     
     const response = await fetch(`${baseURI}me/player/shuffle?device_id=${deviceID}&state=${state}`, options);
     
-    if (response.status === 204) {
+    if (response.ok) {
         return {
             status: 204,
             message: `Playback shuffle set to '${state}' successfully.`,
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**
@@ -392,19 +410,18 @@ const addItemToPlaybackQueue = async (accessToken, uri, deviceID) => {
         headers: {
             'Authorization': `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({
-            uri: uri,
-        }),
     };
     
-    const response = await fetch(`${baseURI}me/player/queue?device_id=${deviceID}`, options);
+    const response = await fetch(`${baseURI}me/player/queue?uri=${encodeURIComponent(uri)}&device_id=${deviceID}`, options);
     
-    if (response.status === 204) {
+    if (response.ok) {
         return {
             status: 204,
             message: "Item added to playback queue successfully.",
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 export {

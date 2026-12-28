@@ -18,6 +18,7 @@ const getNext = async (accessToken, nextURL) => {
         },
     };
 
+    if (new URL(nextURL).origin !== 'https://api.spotify.com') throw new Error('getNext only accepts https://api.spotify.com URLs');
     const response = await fetch(nextURL, options);
     return response.json();
 }

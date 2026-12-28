@@ -1,4 +1,4 @@
-import fetch from './http.js';
+import fetch, { SpotifyApiError } from './http.js';
 
 const baseURI = "https://api.spotify.com/v1/";
 const MAX_URIS = 40;
@@ -129,6 +129,7 @@ export async function fetchEach(ids, getOne, concurrency = 5) {
         while (next < ids.length) {
             const i = next++;
             const item = await getOne(ids[i]);
+            if (item && item.error && item.error.status !== 404 && item.error.status !== 400) throw new SpotifyApiError(`Spotify API error ${item.error.status}: ${item.error.message}`, { status: item.error.status, body: item });
             out[i] = item && item.error ? null : item; // the batch endpoints returned null for unknown IDs
         }
     };

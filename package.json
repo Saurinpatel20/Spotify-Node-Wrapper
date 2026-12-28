@@ -1,28 +1,149 @@
 {
   "name": "spotify-node-wrapper",
-  "version": "3.2.1",
-  "description": "A simplified interface to interact with the Spotify Web API.",
-  "main": "index.js",
+  "version": "4.0.0",
+  "description": "Fast, fully typed, zero-dependency Spotify Web API client for Node, Bun, Deno, browsers and edge runtimes.",
   "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./oauth": {
+      "import": {
+        "types": "./dist/oauth.d.ts",
+        "default": "./dist/oauth.js"
+      },
+      "require": {
+        "types": "./dist/oauth.d.cts",
+        "default": "./dist/oauth.cjs"
+      }
+    },
+    "./query": {
+      "import": {
+        "types": "./dist/query.d.ts",
+        "default": "./dist/query.js"
+      },
+      "require": {
+        "types": "./dist/query.d.cts",
+        "default": "./dist/query.cjs"
+      }
+    },
+    "./stores": {
+      "import": {
+        "types": "./dist/stores.d.ts",
+        "default": "./dist/stores.js"
+      },
+      "require": {
+        "types": "./dist/stores.d.cts",
+        "default": "./dist/stores.cjs"
+      }
+    },
+    "./node": {
+      "import": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "require": {
+        "types": "./dist/node.d.cts",
+        "default": "./dist/node.cjs"
+      }
+    },
+    "./testing": {
+      "import": {
+        "types": "./dist/testing.d.ts",
+        "default": "./dist/testing.js"
+      },
+      "require": {
+        "types": "./dist/testing.d.cts",
+        "default": "./dist/testing.cjs"
+      }
+    },
+    "./tools": {
+      "import": {
+        "types": "./dist/tools.d.ts",
+        "default": "./dist/tools.js"
+      },
+      "require": {
+        "types": "./dist/tools.d.cts",
+        "default": "./dist/tools.cjs"
+      }
+    },
+    "./mcp": {
+      "import": {
+        "types": "./dist/mcp.d.ts",
+        "default": "./dist/mcp.js"
+      },
+      "require": {
+        "types": "./dist/mcp.d.cts",
+        "default": "./dist/mcp.cjs"
+      }
+    },
+    "./otel": {
+      "import": {
+        "types": "./dist/otel.d.ts",
+        "default": "./dist/otel.js"
+      },
+      "require": {
+        "types": "./dist/otel.d.cts",
+        "default": "./dist/otel.cjs"
+      }
+    },
+    "./legacy": {
+      "import": {
+        "types": "./dist/legacy/index.d.ts",
+        "default": "./dist/legacy/index.js"
+      },
+      "require": {
+        "types": "./dist/legacy/index.d.cts",
+        "default": "./dist/legacy/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "spotify-node-wrapper": "./dist/cli.js"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "scripts": {
-    "test": "node --test test/",
-    "lint": "node scripts/lint.mjs && node scripts/gen-docs.mjs --check",
-    "prepublishOnly": "npm run lint && npm test",
-    "docs": "node scripts/gen-docs.mjs"
+    "build": "node scripts/build.mjs",
+    "generate": "node scripts/generate.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p test/tsconfig.json",
+    "check": "node scripts/generate.mjs --check && npm run typecheck",
+    "test": "node --test \"test/*.test.mjs\" \"test/legacy/*.test.js\"",
+    "bench": "node bench/run.mjs",
+    "prepublishOnly": "npm run check && npm run build && npm test"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Saurinpatel20/Spotify-Node-Wrapper.git"
   },
   "keywords": [
-    "Spotify",
-    "SpotifyAPI",
-    "Nodejs",
-    "API",
-    "fetch",
-    "pkce",
+    "spotify",
+    "spotify-api",
+    "spotify-web-api",
+    "api",
+    "client",
+    "sdk",
+    "typescript",
     "oauth",
-    "spotify-web-api"
+    "pkce",
+    "mcp",
+    "music"
   ],
   "author": "Saurin Patel",
   "license": "ISC",
@@ -30,22 +151,23 @@
     "url": "https://github.com/Saurinpatel20/Spotify-Node-Wrapper/issues"
   },
   "homepage": "https://github.com/Saurinpatel20/Spotify-Node-Wrapper#readme",
-  "dependencies": {},
-  "types": "index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./index.d.ts",
-      "import": "./index.js"
-    }
-  },
-  "files": [
-    "index.js",
-    "index.d.ts",
-    "SpotifyWrapper/",
-    "README.md",
-    "CHANGELOG.md"
-  ],
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/sdk-trace-base": "^2.12.2",
+    "@tanstack/query-core": "^5.109.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@upstash/redis": "^1.41.1",
+    "esbuild": "^0.28.2",
+    "express": "^5.3.0",
+    "hono": "^5.0.6",
+    "ioredis": "^6.2.0",
+    "redis": "^6.4.0",
+    "typescript": "^7.1.2",
+    "yaml": "^2.9.1"
   }
 }
