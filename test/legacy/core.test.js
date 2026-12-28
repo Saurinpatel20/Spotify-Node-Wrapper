@@ -4,7 +4,7 @@ import {
     SpotifyClient, createTokenManager, getClientCredentialsToken, generatePkcePair,
     getAuthorizationUrl, spotifyFetch, configureHttp, getAll, chunk, SpotifyApiError,
     getAudiobook, startPlayback,
-} from '../index.js';
+} from '../../legacy/index.js';
 
 const realFetch = globalThis.fetch;
 const json = (b, status = 200, headers = {}) => new Response(b == null ? null : JSON.stringify(b), { status, headers });

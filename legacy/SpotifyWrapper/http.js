@@ -45,7 +45,7 @@ function cleanUrl(url) {
     try {
         const u = new URL(url);
         for (const [k, v] of [...u.searchParams.entries()]) {
-            if (v === 'undefined' || v === 'null' || v === '') u.searchParams.delete(k);
+            if (v === 'undefined' || (v === 'null' && k !== 'q') || v === '') u.searchParams.delete(k);
         }
         return u.toString();
     } catch {
@@ -71,18 +71,23 @@ function retryDelay(res, attempt) {
 
 async function fetchWithRetry(url, options) {
     let attempt = 0;
+    const safe = (options.method || 'GET').toUpperCase() !== 'POST';
     for (;;) {
         let res;
         try {
             res = await globalThis.fetch(url, options);
         } catch (err) {
-            if (attempt >= httpConfig.maxRetries || err?.name === 'AbortError') throw err;
+            if (!safe || attempt >= httpConfig.maxRetries || err?.name === 'AbortError') throw err;
             await sleep(retryDelay(null, attempt++));
             continue;
         }
         const status = res && res.status;
-        const retryable = status === 429 || (status >= 500 && status !== 501);
+        const retryable = status === 429 || (safe && status >= 500 && status !== 501);
         if (!retryable || attempt >= httpConfig.maxRetries) return res;
+        if (status === 429) {
+            const body = typeof res.clone === 'function' ? await parseBody(res.clone()) : null;
+            if (body?.error?.reason === 'QUOTA_EXCEEDED' || Number(getHeader(res, 'retry-after')) * 1000 > httpConfig.maxRetryDelayMs) return res;
+        }
         await sleep(retryDelay(res, attempt++));
     }
 }

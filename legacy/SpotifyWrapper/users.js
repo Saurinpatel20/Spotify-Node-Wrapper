@@ -120,7 +120,7 @@ const getFollowedArtists = async (accessToken) => {
         },
     };
 
-    const response = await fetch(`${baseURI}me/following`, options);
+    const response = await fetch(`${baseURI}me/following?type=artist`, options);
     return response.json();
 }
 

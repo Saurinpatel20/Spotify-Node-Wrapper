@@ -1,7 +1,7 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'assert';
-import * as lib from '../index.js';
-import { sections } from '../scripts/endpoints.mjs';
+import * as lib from '../../legacy/index.js';
+import { sections } from '../../legacy/endpoints.mjs';
 
 const realFetch = globalThis.fetch;
 let calls;

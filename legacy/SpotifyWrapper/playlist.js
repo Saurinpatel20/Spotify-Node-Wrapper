@@ -1,4 +1,4 @@
-import fetch from './http.js';
+import fetch, { parseBody } from './http.js';
 
 const baseURI = "https://api.spotify.com/v1/";
 
@@ -51,12 +51,14 @@ const changePlaylistDetails = async (accessToken, playlistID, name, isPublic, is
     
     const response = await fetch(`${baseURI}playlists/${playlistID}`, options);
     
-    if (response.status === 200) {
+    if (response.ok) {
         return {
             status: 200,
             message: `Playlist details updated successfully.`,
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**
@@ -112,12 +114,14 @@ const updatePlaylistItems = async (accessToken, playlistID, uris, rangeStart, in
     
     const response = await fetch(`${baseURI}playlists/${playlistID}/items`, options);
     
-    if (response.status === 200) {
+    if (response.ok) {
         return {
             status: 200,
             message: `Playlist items updated successfully.`,
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**
@@ -149,12 +153,14 @@ const addItemsToPlaylist = async (accessToken, playlistID, uris, position) => {
     
     const response = await fetch(`${baseURI}playlists/${playlistID}/items`, options);
     
-    if (response.status === 201) {
+    if (response.ok) {
         return {
             status: 201,
             message: `Items added to the playlist successfully.`,
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**
@@ -182,12 +188,14 @@ const removePlaylistItems = async (accessToken, playlistID, uris, snapshotID) =>
     
     const response = await fetch(`${baseURI}playlists/${playlistID}/items`, options);
     
-    if (response.status === 200) {
+    if (response.ok) {
         return {
             status: 200,
             message: `Items removed from the playlist successfully.`,
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**
@@ -335,12 +343,14 @@ const addCustomPlaylistCoverImage = async (accessToken, playlistID, image) => {
     
     const response = await fetch(`${baseURI}playlists/${playlistID}/images`, options);
     
-    if (response.status === 202) {
+    if (response.ok) {
         return {
             status: 202,
             message: `Custom playlist cover image added successfully.`,
         };
     }
+    const error = await parseBody(response);
+    return error && typeof error === 'object' ? error : { error: { status: response.status, message: error || `HTTP ${response.status}` } };
 }
 
 /**

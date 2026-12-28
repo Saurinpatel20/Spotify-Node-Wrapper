@@ -1,5 +1,33 @@
 # Changelog
 
+## 4.0.0 - 2026-12-28
+
+A TypeScript rewrite. The previous API remains at `spotify-node-wrapper/legacy`. See the [migration guide](https://github.com/Saurinpatel20/Spotify-Node-Wrapper/blob/main/docs/migration.md).
+
+### Added
+- Namespaced, fully typed `SpotifyClient` generated from Spotify's OpenAPI specs, covering every current Personal and Business operation and parameter.
+- Support for Spotify's 2026 changes: Personal and Business tiers, restored batch endpoints, `best_match` search, `account_id` and `QUOTA_EXCEEDED` errors.
+- Automatic batching of concurrent lookups, parallel pagination, per-client caching, concurrency limits, timeouts, cancellation and middleware.
+- `SpotifyError` with stable error codes.
+- Acceptance of IDs, URIs and `open.spotify.com` links, and automatic splitting of long lists.
+- `watchPlayback` for following playback changes.
+- Entry points for OAuth (Next.js, Hono, Express), TanStack Query, storage adapters, Node helpers, testing, agent tools, MCP and OpenTelemetry.
+- A command-line tool.
+- CommonJS build and support for browsers, Bun, Deno and edge runtimes.
+
+### Changed
+- **Breaking:** the root export is the new client. Errors are thrown and mutations return Spotify's response.
+- **Breaking:** requires Node.js 22 or later.
+- Settings are scoped to each client.
+
+### Fixed
+- Legacy: `getFollowedArtists` and `addItemToPlaybackQueue` sent invalid requests.
+- Legacy: empty playback responses threw, and failed mutations resolved to `undefined`.
+- Legacy: `getSeveral*` hid rate-limit and auth errors as `null`.
+- Legacy: `POST` requests could be replayed, and tokens could be sent to any host.
+- Legacy: pagination used an invalid page size for search and fetched one page too many.
+- `npm test` failed on Node 22 and later.
+
 ## 3.2.1 - 2026-10-14
 
 ### Security

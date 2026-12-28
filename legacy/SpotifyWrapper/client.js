@@ -11,6 +11,7 @@ export const BASE_URI = 'https://api.spotify.com/v1/';
  */
 export async function spotifyRequest(accessToken, path, { method = 'GET', query, body, headers = {}, signal } = {}) {
     const url = new URL(/^https?:/.test(path) ? path : BASE_URI + path.replace(/^\//, ''));
+    if (url.origin !== 'https://api.spotify.com') throw new Error(`Refusing to send a Spotify token to ${url.origin}`);
     for (const [k, v] of Object.entries(query || {})) {
         if (v !== undefined && v !== null) url.searchParams.set(k, Array.isArray(v) ? v.join(',') : String(v));
     }
@@ -31,7 +32,7 @@ export async function spotifyRequest(accessToken, path, { method = 'GET', query,
 function unwrapPage(data) {
     if (data && Array.isArray(data.items)) return data;
     // e.g. search results ({ tracks: {items,next} }) or followed artists ({ artists: {...} })
-    const inner = data && Object.values(data).find((v) => v && Array.isArray(v.items));
+    const inner = data && Object.entries(data).find(([k, v]) => k !== 'best_match' && v && Array.isArray(v.items))?.[1];
     return inner || { items: [], next: null };
 }
 
@@ -44,11 +45,12 @@ function unwrapPage(data) {
 export async function* paginate(accessToken, start, { query, maxItems = Infinity } = {}) {
     const tok = typeof accessToken === 'function' ? accessToken : async () => accessToken;
     let page = typeof start === 'object' ? unwrapPage(start)
-        : unwrapPage(await spotifyRequest(await tok(), start, { query: { limit: 50, ...query } }));
+        : unwrapPage(await spotifyRequest(await tok(), start, { query: { limit: /(^|\/)search(\?|$)|artists\/[^/]+\/albums/.test(start) ? 10 : 50, ...query } }));
+    if (maxItems <= 0) return;
     let n = 0;
     for (;;) {
         for (const item of page.items) { if (n++ >= maxItems) return; yield item; }
-        if (!page.next) return;
+        if (!page.next || n >= maxItems) return;
         page = unwrapPage(await spotifyRequest(await tok(), page.next));
     }
 }
