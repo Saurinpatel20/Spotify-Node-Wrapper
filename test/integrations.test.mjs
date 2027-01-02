@@ -127,7 +127,7 @@ test('MCP server serves tool calls over HTTP', async () => {
 
 test('the official MCP client connects to the stdio server', async () => {
   const client = new Client({ name: 'test', version: '1' });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/cli.js', 'mcp', '--include', 'search'], env: { ...process.env, SPOTIFY_ACCESS_TOKEN: 't' } }));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/spotify-node-wrapper.js', 'mcp', '--include', 'search'], env: { ...process.env, SPOTIFY_ACCESS_TOKEN: 't' } }));
   try {
     assert.deepEqual((await client.listTools()).tools.map((t) => t.name), ['spotify_search']);
     assert.equal((await client.callTool({ name: 'spotify_search', arguments: {} })).isError, true);
@@ -137,10 +137,10 @@ test('the official MCP client connects to the stdio server', async () => {
 test('CLI parses arguments and reports errors', async () => {
   const run = promisify(execFile);
   const env = { ...process.env, SPOTIFY_ACCESS_TOKEN: 't' };
-  const { stdout } = await run(process.execPath, ['dist/cli.js', 'list', 'player']);
+  const { stdout } = await run(process.execPath, ['dist/spotify-node-wrapper.js', 'list', 'player']);
   assert.match(stdout, /player\.pause/);
-  await assert.rejects(run(process.execPath, ['dist/cli.js', 'player.volume', '500'], { env }), (e) => /at most 100/.test(e.stderr));
-  await assert.rejects(run(process.execPath, ['dist/cli.js', 'me.profile', '--bogus', '1'], { env }), (e) => /Unknown option/.test(e.stderr));
+  await assert.rejects(run(process.execPath, ['dist/spotify-node-wrapper.js', 'player.volume', '500'], { env }), (e) => /at most 100/.test(e.stderr));
+  await assert.rejects(run(process.execPath, ['dist/spotify-node-wrapper.js', 'me.profile', '--bogus', '1'], { env }), (e) => /Unknown option/.test(e.stderr));
 });
 
 test('OpenTelemetry spans omit query strings and mark failures', async () => {
