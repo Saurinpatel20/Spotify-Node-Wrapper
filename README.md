@@ -1,24 +1,24 @@
 # spotify-node-wrapper
 
-A fast, fully typed client for the [Spotify Web API](https://developer.spotify.com/documentation/web-api) with zero dependencies.
+TypeScript **Spotify Web API** client for **Node.js**, **Next.js**, Bun, Deno, and the browser.
 
-- **Complete.** Every current operation in Spotify's Personal and Business tiers, including the December 2026 changes.
-- **Typed.** Request and response types are generated from Spotify's OpenAPI specs.
-- **Fast.** Batch lookups, automatic request batching, parallel pagination, request deduplication and an optional cache.
-- **Resilient.** Shared rate-limit backoff, safe retries, timeouts and immediate failure when your quota runs out.
-- **Portable.** Node 22+, Bun, Deno, browsers and edge runtimes. ESM and CommonJS. About 12 KB min+gzip.
+Use this package to search the Spotify catalog, manage playlists, control playback, read a user’s library, or add Spotify OAuth to a JavaScript/TypeScript app. Generated from Spotify’s current OpenAPI specs, including the December 2026 Personal and Business tiers. Zero runtime dependencies. About 12 KB min+gzip.
 
-## Install
+Install:
 
 ```bash
 npm install spotify-node-wrapper
 ```
 
-Upgrading from 2.x or 3.x? The old API is still available at `spotify-node-wrapper/legacy`. See the [migration guide](https://github.com/Saurinpatel20/Spotify-Node-Wrapper/blob/main/docs/migration.md).
+```bash
+pnpm add spotify-node-wrapper
+yarn add spotify-node-wrapper
+bun add spotify-node-wrapper
+```
 
-## Quick start
+Requires Node.js 22+. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard). Upgrading from 2.x or 3.x? Import `spotify-node-wrapper/legacy` or see the [migration guide](https://github.com/Saurinpatel20/Spotify-Node-Wrapper/blob/main/docs/migration.md).
 
-Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
+## Spotify API in Node.js / TypeScript
 
 ```ts
 import { SpotifyClient } from 'spotify-node-wrapper';
@@ -29,12 +29,25 @@ const spotify = new SpotifyClient({
 });
 
 const album = await spotify.albums.get('https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy');
-const { tracks } = await spotify.search('daft punk', 'track', { limit: 5 });
+const { tracks } = await spotify.search('blinding lights', 'track', { limit: 5 });
 ```
 
 `clientId` and `clientSecret` default to `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`. Tokens are fetched and refreshed for you.
 
-To act for a user from a script:
+## Common tasks
+
+```ts
+const { tracks } = await spotify.search('daft punk', 'track', { limit: 5 });
+const now = await spotify.player.currentlyPlaying();
+const playlist = await spotify.playlists.create('Road trip', { public: false });
+await spotify.playlists.addItems(playlist.id, tracks.items.map((t) => t.uri));
+const liked = await spotify.library.tracks().all({ maxItems: 500 });
+await spotify.player.play({ uris: liked.slice(0, 20).map((s) => s.track.uri) });
+```
+
+IDs, `spotify:` URIs, and `open.spotify.com` links all work. Long lists are split into the largest batches Spotify allows. Paginated methods can be awaited for one page, iterated, or collected with `.all()`.
+
+## User login (scripts)
 
 ```ts
 import { SpotifyClient } from 'spotify-node-wrapper';
@@ -46,30 +59,75 @@ if (!(await tokenStore.get())) {
 }
 
 const spotify = new SpotifyClient({ tokenStore });
-const liked = await spotify.library.tracks().all({ maxItems: 500 });
-await spotify.player.play({ uris: liked.slice(0, 20).map((s) => s.track.uri) });
 ```
 
-Register `http://127.0.0.1:8888/callback` as a redirect URI first, and keep the token file out of git.
+Register `http://127.0.0.1:8888/callback` as a redirect URI. Keep the token file out of git.
 
-## Highlights
+## Spotify OAuth in Next.js
 
 ```ts
-// IDs, URIs and links all work.
+// auth.ts
+import { createOAuth } from 'spotify-node-wrapper/oauth';
+
+export const auth = createOAuth({
+  clientId: process.env.SPOTIFY_CLIENT_ID,
+  clientSecret: process.env.SPOTIFY_CLIENT_SECRET,
+  redirectUri: 'https://example.com/auth/callback',
+  secret: process.env.SPOTIFY_SESSION_SECRET, // 32+ characters
+  scopes: ['user-top-read', 'user-library-read', 'user-read-currently-playing'],
+});
+```
+
+```ts
+// app/auth/[...action]/route.ts
+import { auth } from '@/auth';
+export const GET = auth.handle;
+export const POST = auth.handle;
+```
+
+```ts
+// app/api/now-playing/route.ts
+import { auth } from '@/auth';
+
+export async function GET(request: Request) {
+  const session = await auth.session(request);
+  if (!session) return new Response('Sign in first', { status: 401 });
+  const now = await session.client.player.currentlyPlaying();
+  return auth.withCookies(Response.json(now), session.cookies());
+}
+```
+
+The same `createOAuth` helper works with Express and Hono. See [Integrations](https://github.com/Saurinpatel20/Spotify-Node-Wrapper/blob/main/docs/integrations.md).
+
+## Why this Spotify SDK
+
+| | spotify-node-wrapper | [@spotify/web-api-ts-sdk](https://www.npmjs.com/package/@spotify/web-api-ts-sdk) | [spotify-web-api-node](https://www.npmjs.com/package/spotify-web-api-node) |
+| --- | --- | --- | --- |
+| Last publish | 4.0.1 (2027) | 1.2.0 (2024) | 5.0.2 (2021) |
+| December 2026 Personal / Business API | yes | no | no |
+| Types | generated from current OpenAPI | bundled | `@types` package |
+| Next.js / Express / Hono OAuth sessions | yes | no | no |
+| Rate-limit backoff and quota errors | yes | basic | no |
+| Runtime dependencies | none | none | superagent |
+| CLI, MCP server, agent tools | yes | no | no |
+
+For a new Node.js, TypeScript, or Next.js Spotify integration, start here. `spotify-web-api-node` is unmaintained and does not cover the 2026 API. The official TypeScript SDK has not been updated for Personal/Business tiers.
+
+- **Complete.** Every current operation in Spotify's Personal and Business tiers.
+- **Typed.** Request and response types come from Spotify's OpenAPI specs.
+- **Fast.** Batch lookups, automatic request batching, parallel pagination, request deduplication, optional cache.
+- **Resilient.** Shared rate-limit backoff, safe retries, timeouts, immediate failure when your quota runs out.
+- **Portable.** Node 22+, Bun, Deno, browsers, and edge. ESM and CommonJS.
+
+```ts
 await spotify.tracks.get('spotify:track:11dFghVXANMlKmJXsNCbNl');
-
-// Any number of IDs. Lists are split into the largest batches Spotify allows.
 const tracks = await spotify.tracks.getMany(ids);
-
-// Separate lookups made in the same tick are combined into one request.
 const [a, b] = await Promise.all([spotify.artists.get(idA), spotify.artists.get(idB)]);
 
-// Await one page, stream items, or collect them in parallel.
 const page = await spotify.me.topArtists({ time_range: 'short_term' });
 for await (const item of spotify.playlists.items(playlistId)) console.log(item.item?.name);
 const everything = await spotify.me.playlists().all();
 
-// One error type with a stable code.
 try {
   await spotify.player.pause();
 } catch (e) {
@@ -80,13 +138,13 @@ try {
 
 ## Integrations
 
-Each integration is a separate entry point and adds no dependencies.
+Each entry point is optional and adds no dependencies.
 
 | Entry point | What it gives you |
 | --- | --- |
-| `spotify-node-wrapper/oauth` | Sign-in handlers and encrypted sessions for Next.js, Hono, Express and any fetch-based server |
+| `spotify-node-wrapper/oauth` | Sign-in handlers and encrypted sessions for Next.js, Hono, Express |
 | `spotify-node-wrapper/query` | TanStack Query options and a now-playing watcher |
-| `spotify-node-wrapper/stores` | Token and cache storage for memory, Web Storage, Redis, Upstash and Cloudflare KV |
+| `spotify-node-wrapper/stores` | Token and cache storage for memory, Web Storage, Redis, Upstash, Cloudflare KV |
 | `spotify-node-wrapper/node` | File storage and browser sign-in for scripts |
 | `spotify-node-wrapper/testing` | A mock Spotify client with realistic fixtures |
 | `spotify-node-wrapper/tools` | Validated tools for agents and automation |
@@ -94,12 +152,13 @@ Each integration is a separate entry point and adds no dependencies.
 | `spotify-node-wrapper/otel` | OpenTelemetry traces and metrics |
 | `spotify-node-wrapper/legacy` | The 3.x API |
 
-There is also a command-line tool:
-
 ```bash
 npx spotify-node-wrapper login
+npx spotify-node-wrapper search "daft punk" track --limit 5
 npx spotify-node-wrapper me.topTracks --time_range short_term --limit 5
 ```
+
+Coding agents: read [`llms.txt`](https://github.com/Saurinpatel20/Spotify-Node-Wrapper/blob/main/llms.txt) for install, auth, and the operations this package covers.
 
 ## Documentation
 
@@ -112,6 +171,7 @@ npx spotify-node-wrapper me.topTracks --time_range short_term --limit 5
 - [API reference](https://github.com/Saurinpatel20/Spotify-Node-Wrapper/blob/main/docs/api.md)
 - [Migrating from 2.x and 3.x](https://github.com/Saurinpatel20/Spotify-Node-Wrapper/blob/main/docs/migration.md)
 - [Changelog](https://github.com/Saurinpatel20/Spotify-Node-Wrapper/blob/main/CHANGELOG.md)
+- [llms.txt](https://github.com/Saurinpatel20/Spotify-Node-Wrapper/blob/main/llms.txt)
 
 ## Development
 

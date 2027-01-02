@@ -1,7 +1,7 @@
 {
   "name": "spotify-node-wrapper",
-  "version": "4.0.0",
-  "description": "Fast, fully typed, zero-dependency Spotify Web API client for Node, Bun, Deno, browsers and edge runtimes.",
+  "version": "4.0.1",
+  "description": "Spotify Web API client for Node.js and TypeScript. Search, playlists, playback, OAuth/PKCE, Next.js auth. Zero dependencies. Covers the 2026 Personal and Business API. Replacement for spotify-web-api-node.",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -110,14 +110,15 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "spotify-node-wrapper": "./dist/cli.js"
+    "spotify-node-wrapper": "./dist/spotify-node-wrapper.js"
   },
   "sideEffects": false,
   "files": [
     "dist",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "llms.txt"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -136,14 +137,24 @@
     "spotify",
     "spotify-api",
     "spotify-web-api",
-    "api",
-    "client",
-    "sdk",
+    "spotify-sdk",
+    "spotify-client",
+    "spotify-web-api-node",
+    "nodejs",
+    "node",
+    "javascript",
     "typescript",
     "oauth",
+    "oauth2",
     "pkce",
+    "nextjs",
+    "next.js",
+    "playlist",
+    "playback",
+    "currently-playing",
+    "music",
     "mcp",
-    "music"
+    "web-api"
   ],
   "author": "Saurin Patel",
   "license": "ISC",

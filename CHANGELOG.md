@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.0.1 - 2027-01-01
+
+### Changed
+- README, npm description, and keywords rewritten so search and coding agents can find this package for Spotify Web API work in Node.js, TypeScript, and Next.js.
+- Added `llms.txt` for LLM crawlers.
+- CLI bin is now `dist/spotify-node-wrapper.js`, so `npx spotify-node-wrapper` is installed on publish.
+
 ## 4.0.0 - 2026-12-28
 
 A TypeScript rewrite. The previous API remains at `spotify-node-wrapper/legacy`. See the [migration guide](https://github.com/Saurinpatel20/Spotify-Node-Wrapper/blob/main/docs/migration.md).
