@@ -11,7 +11,7 @@ rmSync('dist', { recursive: true, force: true });
 execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json'], { stdio: 'inherit' });
 await build({ ...common, entryPoints, outdir: 'dist', format: 'esm', splitting: true, chunkNames: 'chunks/[name]-[hash]' });
 await build({ ...common, entryPoints, outdir: 'dist', format: 'cjs', outExtension: { '.js': '.cjs' } });
-await build({ ...common, entryPoints: ['src/cli.ts'], outfile: 'dist/cli.js', format: 'esm', platform: 'node', banner: { js: '#!/usr/bin/env node' } });
+await build({ ...common, entryPoints: ['src/cli.ts'], outfile: 'dist/spotify-node-wrapper.js', format: 'esm', platform: 'node', banner: { js: '#!/usr/bin/env node' } });
 
 for (const f of readdirSync('dist', { recursive: true })) {
   if (f.endsWith('.d.ts')) writeFileSync(`dist/${f.replace(/\.d\.ts$/, '.d.cts')}`, readFileSync(`dist/${f}`, 'utf8').replace(/(from\s+|import\()(['"])(\.[^'"]+)\.js\2/g, '$1$2$3.cjs$2'));
