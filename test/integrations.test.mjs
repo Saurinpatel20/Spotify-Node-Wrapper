@@ -174,7 +174,7 @@ test('store adapters round-trip values', async () => {
   }
   const file = join(dir, 'sub', 'token.json');
   await fileTokenStore(file).set({ access_token: 'a', expires_at: 1 });
-  assert.equal((await stat(file)).mode & 0o777, 0o600);
+  if (process.platform !== 'win32') assert.equal((await stat(file)).mode & 0o777, 0o600);
   await rm(dir, { recursive: true });
 });
 

@@ -478,6 +478,6 @@ const outputs = {
 let stale = false;
 for (const [f, c] of Object.entries(outputs)) {
   if (!process.argv.includes('--check')) writeFileSync(f, c);
-  else if (!existsSync(f) || readFileSync(f, 'utf8') !== c) { console.error(`${f} is stale: run npm run generate`); stale = true; }
+  else if (!existsSync(f) || readFileSync(f, 'utf8').replace(/\r\n/g, '\n') !== c) { console.error(`${f} is stale: run npm run generate`); stale = true; }
 }
 if (stale) process.exit(1);
